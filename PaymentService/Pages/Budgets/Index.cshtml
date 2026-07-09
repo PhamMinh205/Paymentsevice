@@ -1,0 +1,50 @@
+@page
+@model PaymentService.Pages.Budgets.IndexModel
+@{
+    ViewData["Title"] = "Hạn mức chi tiêu";
+}
+
+<section class="budget-hero">
+    <div><span class="eyebrow"><i class="bi bi-sliders"></i> Chi tiêu có ranh giới</span><h1>Hạn mức tháng @Model.Month</h1><p>Đặt trước giới hạn để mỗi quyết định chi tiêu nhẹ đầu hơn.</p></div>
+    <button class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#budgetModal"><i class="bi bi-plus-lg"></i> Đặt hạn mức</button>
+</section>
+
+<form method="get" class="month-switcher">
+    <select name="month" class="form-select">@for (var month = 1; month <= 12; month++) { <option value="@month" selected="@(month == Model.Month)">Tháng @month</option> }</select>
+    <input name="year" type="number" value="@Model.Year" class="form-control" />
+    <button class="btn btn-dark">Xem</button>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <section class="room-empty"><div class="room-empty__art"><span>🎯</span></div><h2>Chưa đặt hạn mức nào</h2><p>Chọn một danh mục như Ăn uống hoặc Mua sắm và đặt con số bạn muốn giữ mình bên trong.</p><button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#budgetModal">Đặt hạn mức đầu tiên</button></section>
+}
+else
+{
+    <div class="budget-grid">
+        @foreach (var item in Model.Items)
+        {
+            var capped = Math.Min(100, item.Percent);
+            var state = item.Percent > 100 ? "over" : item.Percent >= item.Budget.AlertThresholdPercent ? "near" : "safe";
+            <article class="budget-card budget-card--@state">
+                <div class="budget-card__top"><span class="budget-category" style="--budget-color:@item.Budget.Category?.Color">@item.Budget.Category?.Icon</span><form method="post" asp-page-handler="Delete" asp-route-id="@item.Budget.Id" asp-route-month="@Model.Month" asp-route-year="@Model.Year"><button class="record-menu"><i class="bi bi-x-lg"></i></button></form></div>
+                <h2>@item.Budget.Category?.Name</h2>
+                <div class="budget-ring" style="--percent:@capped.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"><strong>@item.Percent.ToString("0")%</strong><span>đã dùng</span></div>
+                <div class="budget-numbers"><span><small>Đã chi</small><strong>@item.Spent.ToString("N0") ₫</strong></span><span><small>Hạn mức</small><strong>@item.Budget.LimitAmount.ToString("N0") ₫</strong></span></div>
+                <p>@(state == "over" ? $"Đã vượt {(item.Spent - item.Budget.LimitAmount):N0} ₫" : state == "near" ? "Đang tiến gần giới hạn" : $"Còn {(item.Budget.LimitAmount - item.Spent):N0} ₫ để sử dụng")</p>
+            </article>
+        }
+    </div>
+}
+
+<div class="modal fade" id="budgetModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content room-modal">
+    <div class="modal-header"><div><span class="eyebrow eyebrow--dark">Một lời hứa với bản thân</span><h2>Đặt hạn mức</h2></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" asp-page-handler="Save" asp-route-month="@Model.Month" asp-route-year="@Model.Year">
+        <div class="modal-body">
+            <label asp-for="Input.CategoryId" class="form-label">Danh mục</label><select asp-for="Input.CategoryId" class="form-select mb-3">@foreach (var category in Model.Categories) { <option value="@category.Id">@category.Icon @category.Name</option> }</select>
+            <label asp-for="Input.LimitAmount" class="form-label">Hạn mức tối đa</label><div class="amount-input mb-3"><input asp-for="Input.LimitAmount" class="form-control" type="number" step="1000" /><span>₫</span></div>
+            <label asp-for="Input.AlertThresholdPercent" class="form-label">Cảnh báo khi đạt</label><div class="input-group"><input asp-for="Input.AlertThresholdPercent" class="form-control" type="number" min="1" max="100" /><span class="input-group-text">%</span></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-link-dark" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark">Lưu hạn mức</button></div>
+    </form>
+</div></div></div>

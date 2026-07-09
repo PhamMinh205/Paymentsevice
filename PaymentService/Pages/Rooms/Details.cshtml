@@ -1,0 +1,317 @@
+@page "{id:int}"
+@model PaymentService.Pages.Rooms.DetailsModel
+@using PaymentService.Models
+@{
+    ViewData["Title"] = Model.Room.Name;
+    var isOwner = Model.CurrentMember.Role == RoomMemberRole.Owner;
+}
+
+<section class="room-banner" style="--room-color:@Model.Room.Color">
+    <div class="room-banner__identity">
+        <span class="room-banner__icon">@Model.Room.Icon</span>
+        <div>
+            <a asp-page="Index" class="room-back"><i class="bi bi-arrow-left"></i> Tất cả phòng</a>
+            <h1>@Model.Room.Name</h1>
+            <p>@(Model.Room.Description ?? "Không gian chi tiêu chung của mọi người.")</p>
+        </div>
+    </div>
+    <div class="room-banner__stats">
+        <div><span>Quỹ hiện tại</span><strong>@Model.FundBalance.ToString("N0") ₫</strong></div>
+        <div><span>Đã chi</span><strong>@Model.TotalSpent.ToString("N0") ₫</strong></div>
+        <div><span>Thành viên</span><strong>@Model.Members.Count</strong></div>
+    </div>
+</section>
+
+<nav class="room-tabs">
+    <a class="@(Model.ActiveTab == "overview" ? "active" : "")" asp-route-id="@Model.Room.Id" asp-route-tab="overview"><i class="bi bi-grid"></i> Tổng quan</a>
+    <a class="@(Model.ActiveTab == "records" ? "active" : "")" asp-route-id="@Model.Room.Id" asp-route-tab="records"><i class="bi bi-receipt"></i> Ghi chép</a>
+    <a class="@(Model.ActiveTab == "fund" ? "active" : "")" asp-route-id="@Model.Room.Id" asp-route-tab="fund"><i class="bi bi-piggy-bank"></i> Quỹ phòng</a>
+    <a class="@(Model.ActiveTab == "stats" ? "active" : "")" asp-route-id="@Model.Room.Id" asp-route-tab="stats"><i class="bi bi-bar-chart"></i> Thống kê</a>
+    <a class="@(Model.ActiveTab == "members" ? "active" : "")" asp-route-id="@Model.Room.Id" asp-route-tab="members"><i class="bi bi-people"></i> Thành viên</a>
+    <a class="@(Model.ActiveTab == "history" ? "active" : "")" asp-route-id="@Model.Room.Id" asp-route-tab="history"><i class="bi bi-clock-history"></i> Lịch sử</a>
+</nav>
+
+@if (Model.ActiveTab == "overview")
+{
+    <div class="room-overview-grid">
+        <section class="dashboard-panel">
+            <div class="panel-heading">
+                <div><span class="eyebrow eyebrow--dark">Số dư thành viên</span><h2>Ai đang dư, ai đang thiếu?</h2></div>
+                <a asp-route-id="@Model.Room.Id" asp-route-tab="stats" class="text-link">Chi tiết <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="member-balance-list">
+                @foreach (var item in Model.MemberBalances)
+                {
+                    <div class="member-balance-row">
+                        <span class="member-avatar">@item.Member.DisplayName[0]</span>
+                        <span class="member-balance-row__name"><strong>@item.Member.DisplayName</strong><small>Đã dùng @item.Used.ToString("N0") ₫</small></span>
+                        <strong class="@(item.Net >= 0 ? "positive" : "negative")">@(item.Net >= 0 ? "+" : "")@item.Net.ToString("N0") ₫</strong>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="dashboard-panel room-quick-actions">
+            <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Làm nhanh</span><h2>Phòng vừa có gì?</h2></div></div>
+            <button class="room-action room-action--lime" data-bs-toggle="modal" data-bs-target="#expenseModal">
+                <i class="bi bi-plus-lg"></i><span><strong>Thêm ghi chép</strong><small>Chia tiền cho mọi người</small></span>
+            </button>
+            <button class="room-action" data-bs-toggle="modal" data-bs-target="#depositModal">
+                <i class="bi bi-wallet2"></i><span><strong>Nạp tiền vào quỹ</strong><small>Tiền mặt, đồ quê quy đổi...</small></span>
+            </button>
+            @if (isOwner)
+            {
+                <button class="room-action" data-bs-toggle="modal" data-bs-target="#memberModal">
+                    <i class="bi bi-person-plus"></i><span><strong>Thêm thành viên</strong><small>Mời bạn cùng phòng</small></span>
+                </button>
+            }
+        </section>
+    </div>
+
+    <section class="dashboard-panel mt-3">
+        <div class="panel-heading">
+            <div><span class="eyebrow eyebrow--dark">Mới nhất</span><h2>Hoạt động gần đây</h2></div>
+            <a asp-route-id="@Model.Room.Id" asp-route-tab="history" class="text-link">Toàn bộ lịch sử <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="activity-feed">
+            @foreach (var activity in Model.Activities.Take(6))
+            {
+                <div class="activity-item">
+                    <span class="activity-dot activity-dot--@activity.Action.ToString().ToLowerInvariant()"></span>
+                    <div><strong>@activity.Description</strong><small>@activity.ActorUser?.FullName · @activity.CreatedAt.ToLocalTime().ToString("HH:mm, dd/MM/yyyy")</small></div>
+                </div>
+            }
+        </div>
+    </section>
+}
+else if (Model.ActiveTab == "records")
+{
+    <section class="dashboard-panel">
+        <div class="panel-heading records-heading">
+            <div><span class="eyebrow eyebrow--dark">Sổ chung</span><h2>Tất cả ghi chép</h2></div>
+            <div class="d-flex gap-2">
+                <form method="get" class="room-search">
+                    <input type="hidden" name="id" value="@Model.Room.Id" /><input type="hidden" name="tab" value="records" />
+                    <i class="bi bi-search"></i><input name="q" value="@Model.Q" placeholder="Tìm nội dung, danh mục..." />
+                </form>
+                <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#expenseModal"><i class="bi bi-plus-lg"></i> Ghi chép</button>
+            </div>
+        </div>
+        @if (Model.Expenses.Count == 0)
+        {
+            <div class="empty-state"><div class="empty-state__icon"><i class="bi bi-receipt"></i></div><h3>Chưa có ghi chép phù hợp</h3><p>Khoản tiền phòng, kem đánh răng hay một bữa sinh nhật đều có chỗ ở đây.</p></div>
+        }
+        else
+        {
+            <div class="room-record-list">
+                @foreach (var expense in Model.Expenses)
+                {
+                    <article class="room-record">
+                        <span class="record-category">@GetCategoryIcon(expense.Category)</span>
+                        <div class="record-main">
+                            <strong>@expense.Title</strong>
+                            <small>@expense.SpentAt.ToString("dd/MM/yyyy") · @expense.Category</small>
+                            <div class="record-people">@string.Join(", ", expense.Shares.Select(s => s.Member!.DisplayName))</div>
+                        </div>
+                        <div class="record-source">
+                            <span>@(expense.PaymentSource == RoomPaymentSource.RoomFund ? "Quỹ phòng" : expense.PaidByMember?.DisplayName)</span>
+                            <small>đã thanh toán</small>
+                        </div>
+                        <strong class="record-amount">@expense.Amount.ToString("N0") ₫</strong>
+                        <div class="dropdown">
+                            <button class="record-menu" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
+                                <li><a class="dropdown-item" asp-page="EditExpense" asp-route-id="@Model.Room.Id" asp-route-expenseId="@expense.Id"><i class="bi bi-pencil me-2"></i>Chỉnh sửa</a></li>
+                                <li>
+                                    <form method="post" asp-page-handler="DeleteExpense" asp-route-id="@Model.Room.Id" asp-route-expenseId="@expense.Id" onsubmit="return confirm('Xóa ghi chép này? Lịch sử vẫn được giữ lại.')">
+                                        <button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Xóa</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+}
+else if (Model.ActiveTab == "fund")
+{
+    <div class="fund-layout">
+        <section class="fund-balance-card" style="--room-color:@Model.Room.Color">
+            <span>Quỹ khả dụng</span><strong>@Model.FundBalance.ToString("N0") ₫</strong>
+            <p>Tổng nạp @Model.Deposits.Sum(d => d.Amount).ToString("N0") ₫ · Đã dùng @Model.Expenses.Where(e => e.PaymentSource == RoomPaymentSource.RoomFund).Sum(e => e.Amount).ToString("N0") ₫</p>
+            <button class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#depositModal"><i class="bi bi-plus-lg"></i> Nạp tiền</button>
+        </section>
+        <section class="dashboard-panel">
+            <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Dòng tiền vào</span><h2>Lịch sử nạp quỹ</h2></div></div>
+            <div class="room-record-list">
+                @foreach (var deposit in Model.Deposits)
+                {
+                    <article class="room-record">
+                        <span class="record-category record-category--deposit"><i class="bi bi-arrow-down-left"></i></span>
+                        <div class="record-main"><strong>@deposit.Member?.DisplayName</strong><small>@deposit.DepositedAt.ToString("dd/MM/yyyy") · @(deposit.Note ?? "Nạp quỹ")</small></div>
+                        <strong class="record-amount positive">+@deposit.Amount.ToString("N0") ₫</strong>
+                        @if (isOwner)
+                        {
+                            <form method="post" asp-page-handler="DeleteDeposit" asp-route-id="@Model.Room.Id" asp-route-depositId="@deposit.Id" onsubmit="return confirm('Xóa lần nạp này?')">
+                                <button class="record-menu text-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
+                    </article>
+                }
+            </div>
+        </section>
+    </div>
+}
+else if (Model.ActiveTab == "stats")
+{
+    <section class="stats-summary">
+        <article><span>Tổng góp quỹ</span><strong>@Model.Deposits.Sum(d => d.Amount).ToString("N0") ₫</strong></article>
+        <article><span>Tổng chi tiêu</span><strong>@Model.TotalSpent.ToString("N0") ₫</strong></article>
+        <article><span>Quỹ còn lại</span><strong>@Model.FundBalance.ToString("N0") ₫</strong></article>
+    </section>
+    <section class="dashboard-panel">
+        <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Tự động tính</span><h2>Đối soát từng thành viên</h2></div></div>
+        <div class="settlement-table">
+            <div class="settlement-row settlement-row--head"><span>Thành viên</span><span>Đã nạp</span><span>Trả hộ</span><span>Đã sử dụng</span><span>Kết quả</span></div>
+            @foreach (var item in Model.MemberBalances)
+            {
+                <div class="settlement-row">
+                    <span><span class="member-avatar">@item.Member.DisplayName[0]</span><strong>@item.Member.DisplayName</strong></span>
+                    <span>@item.Deposited.ToString("N0") ₫</span><span>@item.Paid.ToString("N0") ₫</span><span>@item.Used.ToString("N0") ₫</span>
+                    <strong class="@(item.Net >= 0 ? "positive" : "negative")">@(item.Net >= 0 ? "Được nhận " : "Cần trả ")@Math.Abs(item.Net).ToString("N0") ₫</strong>
+                </div>
+            }
+        </div>
+        <p class="settlement-note"><i class="bi bi-info-circle"></i> Kết quả = tiền đã góp quỹ + tiền trả hộ − phần chi tiêu đã sử dụng.</p>
+    </section>
+}
+else if (Model.ActiveTab == "members")
+{
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div><span class="eyebrow eyebrow--dark">Những người trong phòng</span><h2>@Model.Members.Count thành viên</h2></div>
+            @if (isOwner) { <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#memberModal"><i class="bi bi-person-plus"></i> Thêm người</button> }
+        </div>
+        <div class="members-grid">
+            @foreach (var member in Model.Members)
+            {
+                <article class="member-card">
+                    <span class="member-avatar member-avatar--large">@member.DisplayName[0]</span>
+                    <div><strong>@member.DisplayName</strong><small>@(member.Email ?? "Thành viên khách")</small></div>
+                    <span class="member-role">@(member.Role == RoomMemberRole.Owner ? "Chủ phòng" : "Thành viên")</span>
+                </article>
+            }
+        </div>
+        <div class="invite-code"><span>Mã phòng</span><strong>@Model.Room.InviteCode</strong><small>Dùng mã này để nhận diện lời mời phòng.</small></div>
+    </section>
+}
+else if (Model.ActiveTab == "history")
+{
+    <section class="dashboard-panel">
+        <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Không thể “mất dấu”</span><h2>Lịch sử mọi thay đổi</h2></div></div>
+        <div class="history-timeline">
+            @foreach (var activity in Model.Activities)
+            {
+                <article class="history-item">
+                    <span class="activity-dot activity-dot--@activity.Action.ToString().ToLowerInvariant()"></span>
+                    <div>
+                        <strong>@activity.Description</strong>
+                        <p>@activity.ActorUser?.FullName · @activity.CreatedAt.ToLocalTime().ToString("HH:mm, dd/MM/yyyy")</p>
+                        @if (activity.Action == RoomActivityAction.Deleted)
+                        {
+                            <span class="deleted-badge"><i class="bi bi-archive"></i> Bản ghi đã xóa vẫn được lưu trong nhật ký</span>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+<div class="modal fade" id="depositModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content room-modal">
+        <div class="modal-header"><div><span class="eyebrow eyebrow--dark">Quỹ phòng</span><h2>Nạp tiền</h2></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="post" asp-page-handler="Deposit" asp-route-id="@Model.Room.Id">
+            <div class="modal-body">
+                <label asp-for="Deposit.MemberId" class="form-label">Ai đóng góp?</label>
+                <select asp-for="Deposit.MemberId" class="form-select mb-3">@foreach (var m in Model.Members) { <option value="@m.Id">@m.DisplayName</option> }</select>
+                <label asp-for="Deposit.Amount" class="form-label">Giá trị đóng góp</label>
+                <div class="amount-input mb-3"><input asp-for="Deposit.Amount" class="form-control" type="number" step="1000" placeholder="500.000" /><span>₫</span></div>
+                <label asp-for="Deposit.DepositedAt" class="form-label">Ngày nạp</label><input asp-for="Deposit.DepositedAt" class="form-control mb-3" type="date" />
+                <label asp-for="Deposit.Note" class="form-label">Nội dung</label><input asp-for="Deposit.Note" class="form-control" placeholder="Tiền mặt, thực phẩm quê quy đổi..." />
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-link-dark" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark">Nạp vào quỹ</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="expenseModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content room-modal">
+        <div class="modal-header"><div><span class="eyebrow eyebrow--dark">Ghi chép mới</span><h2>Khoản chi này diễn ra thế nào?</h2></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="post" asp-page-handler="Expense" asp-route-id="@Model.Room.Id">
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-8"><label asp-for="Expense.Title" class="form-label">Nội dung</label><input asp-for="Expense.Title" class="form-control" placeholder="Tiền phòng tháng 6, bánh sinh nhật..." /></div>
+                    <div class="col-md-4"><label asp-for="Expense.Amount" class="form-label">Số tiền</label><div class="amount-input"><input asp-for="Expense.Amount" class="form-control" type="number" step="1000" /><span>₫</span></div></div>
+                    <div class="col-md-4"><label asp-for="Expense.Category" class="form-label">Danh mục</label><select asp-for="Expense.Category" class="form-select"><option>Chi tiêu chung</option><option>Ăn uống</option><option>Tiền nhà</option><option>Điện nước</option><option>Mua sắm</option><option>Đi chơi</option><option>Sự kiện</option><option>Khác</option></select></div>
+                    <div class="col-md-4"><label asp-for="Expense.SpentAt" class="form-label">Ngày chi</label><input asp-for="Expense.SpentAt" class="form-control" type="date" /></div>
+                    <div class="col-md-4"><label asp-for="Expense.PaymentSource" class="form-label">Tiền từ đâu?</label><select asp-for="Expense.PaymentSource" class="form-select" id="paymentSource"><option value="0">Quỹ phòng</option><option value="1">Một người trả hộ</option></select></div>
+                    <div class="col-12 d-none" id="payerWrap"><label asp-for="Expense.PaidByMemberId" class="form-label">Ai đã thanh toán?</label><select asp-for="Expense.PaidByMemberId" class="form-select"><option value="">Chọn người trả</option>@foreach (var m in Model.Members) { <option value="@m.Id">@m.DisplayName</option> }</select></div>
+                    <div class="col-12"><label class="form-label">Những ai đã sử dụng? <span class="fw-normal text-muted">Chia đều tự động</span></label><div class="member-check-grid">@foreach (var m in Model.Members) { <label><input type="checkbox" name="Expense.MemberIds" value="@m.Id" checked /><span class="member-avatar">@m.DisplayName[0]</span><strong>@m.DisplayName</strong><i class="bi bi-check-circle-fill"></i></label> }</div></div>
+                    <div class="col-12"><label asp-for="Expense.Note" class="form-label">Ghi chú</label><textarea asp-for="Expense.Note" class="form-control" rows="2" placeholder="Ăn chơi thế nào, mua ở đâu..."></textarea></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-link-dark" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark">Lưu và chia tiền</button></div>
+        </form>
+    </div></div>
+</div>
+
+@if (isOwner)
+{
+    <div class="modal fade" id="memberModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content room-modal">
+            <div class="modal-header"><div><span class="eyebrow eyebrow--dark">Mời vào phòng</span><h2>Thêm thành viên</h2></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form method="post" asp-page-handler="AddMember" asp-route-id="@Model.Room.Id">
+                <div class="modal-body">
+                    <label asp-for="NewMember.DisplayName" class="form-label">Tên hiển thị</label><input asp-for="NewMember.DisplayName" class="form-control mb-3" placeholder="Tên người bạn muốn thêm" />
+                    <label asp-for="NewMember.Email" class="form-label">Email tài khoản <span class="fw-normal text-muted">(nếu có)</span></label><input asp-for="NewMember.Email" class="form-control" placeholder="ban@example.com" />
+                    <p class="form-hint">Nếu email đã đăng ký Monyx, người đó sẽ thấy phòng và nhận thông báo ngay. Nếu chưa, họ vẫn được thêm như thành viên khách.</p>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-link-dark" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark">Thêm vào phòng</button></div>
+            </form>
+        </div></div>
+    </div>
+}
+
+<div id="roomRealtimeToast" class="realtime-toast"><i class="bi bi-broadcast"></i><span></span></div>
+
+@functions {
+    string GetCategoryIcon(string category) => category switch
+    {
+        "Ăn uống" => "🍜", "Tiền nhà" => "🏠", "Điện nước" => "💡", "Mua sắm" => "🛍️",
+        "Đi chơi" => "🎡", "Sự kiện" => "🎉", "Khác" => "📦", _ => "🧾"
+    };
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script>
+        const paymentSource = document.getElementById('paymentSource');
+        const payerWrap = document.getElementById('payerWrap');
+        const togglePayer = () => payerWrap.classList.toggle('d-none', paymentSource.value !== '1');
+        paymentSource?.addEventListener('change', togglePayer); togglePayer();
+
+        if (window.signalR) {
+            const connection = new signalR.HubConnectionBuilder().withUrl('/hubs/rooms').withAutomaticReconnect().build();
+            connection.on('RoomChanged', event => {
+                const toast = document.getElementById('roomRealtimeToast');
+                toast.querySelector('span').textContent = event.description;
+                toast.classList.add('show');
+                setTimeout(() => { toast.classList.remove('show'); location.reload(); }, 2200);
+            });
+            connection.start().then(() => connection.invoke('JoinRoom', @Model.Room.Id)).catch(() => {});
+        }
+    </script>
+}

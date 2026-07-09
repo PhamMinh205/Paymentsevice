@@ -1,0 +1,132 @@
+@page
+@model PaymentService.Pages.Transactions.CreateModel
+@{
+    ViewData["Title"] = "Thêm giao dịch";
+}
+
+<div class="modern-form-shell">
+    <section class="form-card">
+        <div class="form-card__heading">
+            <span class="eyebrow eyebrow--dark"><i class="bi bi-lightning-charge"></i> Ghi lại dòng tiền</span>
+            <h1>Thêm giao dịch</h1>
+            <p>Chỉ vài giây để dashboard phản ánh chính xác điều vừa xảy ra.</p>
+        </div>
+
+        @if (!Model.HasWallets)
+        {
+            <div class="empty-state">
+                <div class="empty-state__icon"><i class="bi bi-wallet2"></i></div>
+                <h3>Bạn cần một chiếc ví trước</h3>
+                <p>Giao dịch luôn thuộc về một ví. Tạo ví đầu tiên rồi quay lại đây nhé.</p>
+                <a asp-page="/Wallets/Create" class="btn btn-dark">Tạo ví đầu tiên</a>
+            </div>
+        }
+        else
+        {
+            @if (TempData["Info"] is string info)
+            {
+                <div class="alert alert-info border-0 rounded-4">@info</div>
+            }
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                <div class="mb-4">
+                    <label asp-for="Input.Description" class="form-label">Giao dịch này là gì?</label>
+                    <div class="voice-input">
+                        <input asp-for="Input.Description" class="form-control" placeholder="Ví dụ: Cà phê sáng, lương tháng 6..." autofocus />
+                        <button type="button" id="voiceButton" title="Nhập bằng giọng nói"><i class="bi bi-mic"></i></button>
+                    </div>
+                    <div id="voiceStatus" class="voice-status">Bạn có thể nói: “Ăn trưa 50 nghìn”.</div>
+                    <span asp-validation-for="Input.Description" class="text-danger small"></span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label asp-for="Input.Amount" class="form-label">Số tiền</label>
+                        <div class="amount-input">
+                            <input asp-for="Input.Amount" type="number" min="1000" step="1000" class="form-control" placeholder="50.000" />
+                            <span>₫</span>
+                        </div>
+                        <span asp-validation-for="Input.Amount" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="Input.TransactionDate" class="form-label">Ngày giao dịch</label>
+                        <input asp-for="Input.TransactionDate" type="date" class="form-control" />
+                    </div>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label asp-for="Input.WalletId" class="form-label">Ví thanh toán</label>
+                        <select asp-for="Input.WalletId" asp-items="Model.Wallets" class="form-select"><option value="0">Chọn ví</option></select>
+                        <span asp-validation-for="Input.WalletId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Input.CategoryId" class="form-label">Danh mục</label>
+                        <select asp-for="Input.CategoryId" asp-items="Model.Categories" class="form-select"><option value="0">Để AI tự phân loại</option></select>
+                        <span asp-validation-for="Input.CategoryId" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <label asp-for="Input.Note" class="form-label">Ghi chú <span class="fw-normal text-muted">(không bắt buộc)</span></label>
+                    <textarea asp-for="Input.Note" class="form-control" rows="3" placeholder="Thêm một chút ngữ cảnh nếu bạn muốn..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-dark"><i class="bi bi-check-lg"></i> Lưu vào dashboard</button>
+                    <button type="submit" name="action" value="ai-suggest" class="btn btn-outline-secondary"><i class="bi bi-stars"></i> AI gợi ý</button>
+                    <a asp-page="/Dashboard" class="btn btn-link-dark">Hủy</a>
+                </div>
+            </form>
+        }
+    </section>
+
+    <aside class="form-aside">
+        <span class="eyebrow"><i class="bi bi-stars"></i> Mẹo nhỏ</span>
+        <h2>Mô tả tự nhiên, AI hiểu nhanh hơn.</h2>
+        <p>Thay vì ghi “ăn”, hãy thử “cơm trưa với đồng nghiệp”. Hệ thống sẽ gợi ý danh mục chính xác và báo cáo sau này cũng dễ đọc hơn.</p>
+        <div class="mt-4 p-3 rounded-4" style="background:rgba(255,255,255,.08)">
+            <div class="small text-white-50 mb-2">Sau khi lưu</div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="wallet-icon"><i class="bi bi-arrow-repeat"></i></span>
+                <div><strong class="d-block">Dashboard cập nhật ngay</strong><small class="text-white-50">Số dư, biểu đồ và danh sách gần đây</small></div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const voiceButton = document.getElementById('voiceButton');
+        const voiceStatus = document.getElementById('voiceStatus');
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            voiceButton.disabled = true;
+            voiceStatus.textContent = 'Trình duyệt này chưa hỗ trợ nhập liệu bằng giọng nói.';
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'vi-VN';
+            recognition.interimResults = false;
+            voiceButton.addEventListener('click', () => {
+                voiceButton.classList.add('listening');
+                voiceStatus.textContent = 'Đang nghe… hãy nói nội dung và số tiền.';
+                recognition.start();
+            });
+            recognition.onresult = event => {
+                const text = event.results[0][0].transcript;
+                document.getElementById('Input_Description').value = text;
+                const normalized = text.toLowerCase().replaceAll('.', '').replaceAll(',', '');
+                const match = normalized.match(/(\d+(?:\s?\d+)*)\s*(triệu|tr|nghìn|ngàn|k)?/);
+                if (match) {
+                    let amount = Number(match[1].replace(/\s/g, ''));
+                    if (['triệu', 'tr'].includes(match[2])) amount *= 1000000;
+                    if (['nghìn', 'ngàn', 'k'].includes(match[2])) amount *= 1000;
+                    if (amount > 0) document.getElementById('Input_Amount').value = amount;
+                }
+                voiceStatus.textContent = `Đã nghe: “${text}”`;
+            };
+            recognition.onend = () => voiceButton.classList.remove('listening');
+            recognition.onerror = () => {
+                voiceButton.classList.remove('listening');
+                voiceStatus.textContent = 'Không nghe rõ. Hãy thử lại trong không gian yên tĩnh hơn.';
+            };
+        }
+    </script>
+}

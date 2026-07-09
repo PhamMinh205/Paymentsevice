@@ -1,0 +1,41 @@
+@page
+@model PaymentService.Pages.Rooms.EditExpenseModel
+@using PaymentService.Models
+@{
+    ViewData["Title"] = "Chỉnh sửa ghi chép";
+}
+
+<div class="modern-form-shell">
+    <section class="form-card">
+        <div class="form-card__heading">
+            <span class="eyebrow eyebrow--dark"><i class="bi bi-pencil"></i> @Model.Room.Name</span>
+            <h1>Chỉnh sửa ghi chép</h1>
+            <p>Mọi thay đổi sẽ được lưu vào lịch sử để cả phòng có thể xem lại.</p>
+        </div>
+        <form method="post" asp-route-id="@Model.Room.Id">
+            <input asp-for="Input.ExpenseId" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-8"><label asp-for="Input.Title" class="form-label">Nội dung</label><input asp-for="Input.Title" class="form-control" /></div>
+                <div class="col-md-4"><label asp-for="Input.Amount" class="form-label">Số tiền</label><div class="amount-input"><input asp-for="Input.Amount" class="form-control" type="number" step="1000" /><span>₫</span></div></div>
+                <div class="col-md-6"><label asp-for="Input.Category" class="form-label">Danh mục</label><select asp-for="Input.Category" class="form-select"><option>Chi tiêu chung</option><option>Ăn uống</option><option>Tiền nhà</option><option>Điện nước</option><option>Mua sắm</option><option>Đi chơi</option><option>Sự kiện</option><option>Khác</option></select></div>
+                <div class="col-md-6"><label asp-for="Input.SpentAt" class="form-label">Ngày chi</label><input asp-for="Input.SpentAt" class="form-control" type="date" /></div>
+                <div class="col-md-6"><label asp-for="Input.PaymentSource" class="form-label">Nguồn tiền</label><select asp-for="Input.PaymentSource" class="form-select" id="paymentSource"><option value="0">Quỹ phòng</option><option value="1">Một người trả hộ</option></select></div>
+                <div class="col-md-6" id="payerWrap"><label asp-for="Input.PaidByMemberId" class="form-label">Người thanh toán</label><select asp-for="Input.PaidByMemberId" class="form-select"><option value="">Chọn người trả</option>@foreach (var member in Model.Members) { <option value="@member.Id">@member.DisplayName</option> }</select></div>
+                <div class="col-12"><label class="form-label">Người sử dụng</label><div class="member-check-grid">@foreach (var member in Model.Members) { <label><input type="checkbox" name="Input.MemberIds" value="@member.Id" checked="@Model.Input.MemberIds.Contains(member.Id)" /><span class="member-avatar">@member.DisplayName[0]</span><strong>@member.DisplayName</strong><i class="bi bi-check-circle-fill"></i></label> }</div></div>
+                <div class="col-12"><label asp-for="Input.Note" class="form-label">Ghi chú</label><textarea asp-for="Input.Note" class="form-control" rows="3"></textarea></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-dark">Lưu thay đổi</button><a asp-page="Details" asp-route-id="@Model.Room.Id" asp-route-tab="records" class="btn btn-link-dark">Hủy</a></div>
+        </form>
+    </section>
+    <aside class="form-aside"><span class="eyebrow"><i class="bi bi-shield-check"></i> Minh bạch</span><h2>Sửa được, nhưng không thể xóa dấu vết.</h2><p>Nhật ký lưu thời gian, người thực hiện và dữ liệu trước khi chỉnh sửa. Những tranh luận kiểu “ai sửa con số này?” từ nay có câu trả lời.</p></aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const source = document.getElementById('paymentSource'), payer = document.getElementById('payerWrap');
+        const sync = () => payer.classList.toggle('d-none', source.value !== '1');
+        source.addEventListener('change', sync); sync();
+    </script>
+}

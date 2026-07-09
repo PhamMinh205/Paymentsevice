@@ -1,0 +1,113 @@
+@page
+@model PaymentService.Pages.Debts.IndexModel
+@using PaymentService.Models
+@{
+    ViewData["Title"] = "Vay & nợ";
+}
+
+<section class="debt-hero">
+    <div>
+        <span class="eyebrow"><i class="bi bi-hand-index-thumb"></i> Tiền đi đâu cũng có dấu</span>
+        <h1>Theo dõi vay & nợ</h1>
+        <p>Biết chính xác ai đang nợ bạn, bạn đang nợ ai và từng lần hoàn trả.</p>
+    </div>
+    <button class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#createDebtModal"><i class="bi bi-plus-lg"></i> Tạo khoản mới</button>
+</section>
+
+<section class="debt-summary">
+    <article class="debt-summary__card debt-summary__card--receive">
+        <span class="debt-summary__icon"><i class="bi bi-arrow-down-left"></i></span>
+        <div><span>Cần thu về</span><strong>@Model.Receivable.ToString("N0") ₫</strong><small>Tiền bạn đã cho vay</small></div>
+    </article>
+    <article class="debt-summary__card debt-summary__card--pay">
+        <span class="debt-summary__icon"><i class="bi bi-arrow-up-right"></i></span>
+        <div><span>Cần thanh toán</span><strong>@Model.Payable.ToString("N0") ₫</strong><small>Tiền bạn đã vay</small></div>
+    </article>
+    <article class="debt-summary__card">
+        <span class="debt-summary__icon"><i class="bi bi-scale"></i></span>
+        <div><span>Vị thế ròng</span><strong>@(Model.Receivable - Model.Payable >= 0 ? "+" : "")@((Model.Receivable - Model.Payable).ToString("N0")) ₫</strong><small>Phải thu trừ phải trả</small></div>
+    </article>
+</section>
+
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div><span class="eyebrow eyebrow--dark">Sổ theo dõi</span><h2>@(Model.Status == "closed" ? "Đã hoàn thành" : "Đang theo dõi")</h2></div>
+        <div class="segment-control">
+            <a class="@(Model.Status == "active" ? "active" : "")" asp-route-status="active">Đang mở</a>
+            <a class="@(Model.Status == "closed" ? "active" : "")" asp-route-status="closed">Đã tất toán</a>
+        </div>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><div class="empty-state__icon"><i class="bi bi-cash-coin"></i></div><h3>Chưa có khoản nào ở đây</h3><p>Khi bạn cho vay hoặc mượn tiền, hãy ghi lại để không cần nhớ bằng đầu.</p></div>
+    }
+    else
+    {
+        <div class="debt-list">
+            @foreach (var item in Model.Items)
+            {
+                var percent = item.OriginalAmount <= 0 ? 0 : Math.Min(100, item.PaidAmount / item.OriginalAmount * 100);
+                <article class="debt-item">
+                    <span class="debt-person">@item.PersonName[0]</span>
+                    <div class="debt-item__main">
+                        <div><span class="debt-direction debt-direction--@(item.Direction == DebtDirection.ILoaned ? "receive" : "pay")">@(item.Direction == DebtDirection.ILoaned ? "Cho vay" : "Đi vay")</span><small>@item.PersonName</small></div>
+                        <h3>@item.Title</h3>
+                        <div class="debt-progress"><span style="width:@percent.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></span></div>
+                        <small>Đã thanh toán @item.PaidAmount.ToString("N0") / @item.OriginalAmount.ToString("N0") ₫</small>
+                    </div>
+                    <div class="debt-item__amount"><span>Còn lại</span><strong>@item.RemainingAmount.ToString("N0") ₫</strong><small>@(item.DueAt.HasValue ? $"Hạn {item.DueAt:dd/MM/yyyy}" : "Không đặt hạn")</small></div>
+                    @if (!item.IsClosed)
+                    {
+                        <button class="btn btn-sm btn-dark payment-trigger" data-bs-toggle="modal" data-bs-target="#paymentModal" data-id="@item.Id" data-name="@item.Title" data-remaining="@item.RemainingAmount">Thanh toán</button>
+                    }
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" onsubmit="return confirm('Xóa khoản theo dõi này?')"><button class="record-menu text-danger"><i class="bi bi-trash"></i></button></form>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<div class="modal fade" id="createDebtModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content room-modal">
+    <div class="modal-header"><div><span class="eyebrow eyebrow--dark">Không quên một đồng</span><h2>Tạo khoản vay/nợ</h2></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" asp-page-handler="Create">
+        <div class="modal-body">
+            <div class="debt-direction-picker mb-4">
+                <label><input asp-for="Input.Direction" type="radio" value="0" checked /><span><i class="bi bi-arrow-down-left"></i><strong>Tôi cho vay</strong><small>Tôi cần thu tiền về</small></span></label>
+                <label><input asp-for="Input.Direction" type="radio" value="1" /><span><i class="bi bi-arrow-up-right"></i><strong>Tôi đi vay</strong><small>Tôi cần trả tiền</small></span></label>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="Input.PersonName" class="form-label">Người liên quan</label><input asp-for="Input.PersonName" class="form-control" placeholder="Tên người vay / cho vay" /></div>
+                <div class="col-md-6"><label asp-for="Input.Contact" class="form-label">Liên hệ</label><input asp-for="Input.Contact" class="form-control" placeholder="Số điện thoại hoặc email" /></div>
+                <div class="col-md-8"><label asp-for="Input.Title" class="form-label">Nội dung</label><input asp-for="Input.Title" class="form-control" placeholder="Cho mượn tiền mua laptop..." /></div>
+                <div class="col-md-4"><label asp-for="Input.Amount" class="form-label">Số tiền</label><div class="amount-input"><input asp-for="Input.Amount" class="form-control" type="number" step="1000" /><span>₫</span></div></div>
+                <div class="col-md-6"><label asp-for="Input.StartedAt" class="form-label">Ngày bắt đầu</label><input asp-for="Input.StartedAt" class="form-control" type="date" /></div>
+                <div class="col-md-6"><label asp-for="Input.DueAt" class="form-label">Hạn thanh toán</label><input asp-for="Input.DueAt" class="form-control" type="date" /></div>
+                <div class="col-12"><label asp-for="Input.Note" class="form-label">Ghi chú</label><textarea asp-for="Input.Note" class="form-control" rows="2"></textarea></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-link-dark" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark">Bắt đầu theo dõi</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="paymentModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content room-modal">
+    <div class="modal-header"><div><span class="eyebrow eyebrow--dark">Cập nhật tiến độ</span><h2 id="paymentTitle">Ghi nhận thanh toán</h2></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="post" asp-page-handler="Payment">
+        <input asp-for="Payment.DebtId" type="hidden" id="paymentDebtId" />
+        <div class="modal-body">
+            <label asp-for="Payment.Amount" class="form-label">Số tiền thanh toán</label><div class="amount-input mb-3"><input asp-for="Payment.Amount" id="paymentAmount" class="form-control" type="number" step="1000" /><span>₫</span></div>
+            <label asp-for="Payment.PaidAt" class="form-label">Ngày thanh toán</label><input asp-for="Payment.PaidAt" class="form-control mb-3" type="date" />
+            <label asp-for="Payment.Note" class="form-label">Ghi chú</label><input asp-for="Payment.Note" class="form-control" placeholder="Chuyển khoản lần 1..." />
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-link-dark" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark">Ghi nhận</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.payment-trigger').forEach(button => button.addEventListener('click', () => {
+            document.getElementById('paymentDebtId').value = button.dataset.id;
+            document.getElementById('paymentAmount').value = button.dataset.remaining;
+            document.getElementById('paymentTitle').textContent = button.dataset.name;
+        }));
+    </script>
+}

@@ -1,0 +1,294 @@
+@page
+@model PaymentService.Pages.DashboardModel
+@{
+    ViewData["Title"] = "Tổng quan";
+}
+
+<section class="dashboard-hero dashboard-hero--modern">
+    <div class="dashboard-hero__content">
+        <span class="eyebrow"><i class="bi bi-stars"></i> Bức tranh tài chính của bạn</span>
+        <h1>Chào ngày mới, <span>@Model.DisplayName</span></h1>
+        <p>@Model.MonthMessage</p>
+        <div class="hero-stats" aria-label="Tóm tắt tháng này">
+            <span>
+                <small>Thu tháng này</small>
+                <strong>+@Model.TotalIncome.ToString("N0") ₫</strong>
+            </span>
+            <span>
+                <small>Chi tháng này</small>
+                <strong>-@Model.TotalExpense.ToString("N0") ₫</strong>
+            </span>
+            <span>
+                <small>Giao dịch</small>
+                <strong>@Model.TransactionCount</strong>
+            </span>
+        </div>
+        <div class="hero-actions">
+            <a asp-page="/Transactions/Create" class="btn btn-accent">
+                <i class="bi bi-plus-lg"></i> Thêm giao dịch
+            </a>
+            <a asp-page="/Wallets/Create" class="btn btn-ghost-light">
+                <i class="bi bi-wallet2"></i> Tạo ví mới
+            </a>
+        </div>
+    </div>
+    <div class="dashboard-hero__visual">
+        <div class="balance-orbit">
+            <div class="balance-orbit__top">
+                <span><i class="bi bi-wallet2"></i> Tổng tài sản</span>
+                <small>@DateTime.Now.ToString("MM/yyyy")</small>
+            </div>
+            <strong>@Model.TotalWalletBalance.ToString("N0") ₫</strong>
+            <div class="balance-orbit__meta">
+                <span>@Model.ActiveWallets.Count ví đang hoạt động</span>
+                <span>@(Model.Balance >= 0 ? "Dương dòng tiền" : "Âm dòng tiền")</span>
+            </div>
+            <div class="balance-orbit__bar">
+                <i style="width:@(Model.Balance >= 0 ? "72" : "38")%"></i>
+            </div>
+        </div>
+        <div class="hero-mini-card">
+            <span><i class="bi bi-activity"></i> Chênh lệch</span>
+            <strong>@(Model.Balance >= 0 ? "+" : "")@Model.Balance.ToString("N0") ₫</strong>
+        </div>
+    </div>
+</section>
+
+<section class="metric-grid">
+    <article class="metric-card metric-card--income">
+        <div class="metric-icon"><i class="bi bi-arrow-down-left"></i></div>
+        <div>
+            <span>Thu nhập tháng này</span>
+            <strong>+@Model.TotalIncome.ToString("N0") ₫</strong>
+            <small>Dòng tiền đi vào</small>
+        </div>
+    </article>
+    <article class="metric-card metric-card--expense">
+        <div class="metric-icon"><i class="bi bi-arrow-up-right"></i></div>
+        <div>
+            <span>Chi tiêu tháng này</span>
+            <strong>-@Model.TotalExpense.ToString("N0") ₫</strong>
+            <small>Dòng tiền đi ra</small>
+        </div>
+    </article>
+    <article class="metric-card metric-card--balance">
+        <div class="metric-icon"><i class="bi bi-activity"></i></div>
+        <div>
+            <span>Chênh lệch thu chi</span>
+            <strong>@(Model.Balance >= 0 ? "+" : "")@Model.Balance.ToString("N0") ₫</strong>
+            <small>@(Model.Balance >= 0 ? "Bạn đang kiểm soát tốt" : "Cần chú ý nhịp chi tiêu")</small>
+        </div>
+    </article>
+    <article class="metric-card">
+        <div class="metric-icon"><i class="bi bi-receipt"></i></div>
+        <div>
+            <span>Số giao dịch</span>
+            <strong>@Model.TransactionCount</strong>
+            <small>Trong tháng @DateTime.Now.Month</small>
+        </div>
+    </article>
+</section>
+
+<section class="command-grid" aria-label="Thao tác nhanh">
+    <a asp-page="/Budgets/Index" class="command-card command-card--budget">
+        <span><i class="bi bi-sliders"></i></span>
+        <strong>Giữ chi tiêu trong hạn mức</strong>
+        <small>Theo dõi danh mục sắp chạm ngưỡng.</small>
+        <i class="bi bi-arrow-up-right"></i>
+    </a>
+    <a asp-page="/Rooms/Index" class="command-card command-card--room">
+        <span><i class="bi bi-people"></i></span>
+        <strong>Chia tiền với nhóm</strong>
+        <small>Quản lý quỹ, thành viên và khoản chung.</small>
+        <i class="bi bi-arrow-up-right"></i>
+    </a>
+    <a asp-page="/Insights" class="command-card command-card--insight">
+        <span><i class="bi bi-stars"></i></span>
+        <strong>Nhận phân tích AI</strong>
+        <small>Tìm tín hiệu đáng chú ý trong dòng tiền.</small>
+        <i class="bi bi-arrow-up-right"></i>
+    </a>
+</section>
+
+<section class="dashboard-grid">
+    <div class="dashboard-panel dashboard-panel--wide">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow eyebrow--dark">Nhịp chi tiêu</span>
+                <h2>7 ngày gần nhất</h2>
+            </div>
+            <div class="chart-legend"><span></span> Chi tiêu mỗi ngày</div>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="chartDaily"></canvas>
+        </div>
+    </div>
+
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow eyebrow--dark">Cơ cấu</span>
+                <h2>Chi theo danh mục</h2>
+            </div>
+        </div>
+        @if (Model.ExpenseByCategory.Count == 0)
+        {
+            <div class="empty-state empty-state--compact">
+                <i class="bi bi-pie-chart"></i>
+                <p>Chưa có dữ liệu chi tiêu trong tháng.</p>
+            </div>
+        }
+        else
+        {
+            <div class="donut-wrap"><canvas id="chartCategory"></canvas></div>
+        }
+    </div>
+</section>
+
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow eyebrow--dark">Không gian tiền của bạn</span>
+            <h2>Ví & tài khoản</h2>
+        </div>
+        <a asp-page="/Wallets/Index" class="text-link">Quản lý ví <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    @if (Model.ActiveWallets.Count == 0)
+    {
+        <a asp-page="/Wallets/Create" class="create-wallet-card">
+            <span class="create-wallet-card__icon"><i class="bi bi-plus-lg"></i></span>
+            <span>
+                <strong>Tạo chiếc ví đầu tiên</strong>
+                <small>Thêm ví tiền mặt, ngân hàng hoặc ví điện tử để bắt đầu.</small>
+            </span>
+            <i class="bi bi-arrow-up-right"></i>
+        </a>
+    }
+    else
+    {
+        <div class="wallet-strip">
+            @foreach (var wallet in Model.ActiveWallets)
+            {
+                <article class="wallet-card" style="--wallet-color:@wallet.Color">
+                    <div class="wallet-card__top">
+                        <span class="wallet-icon">@wallet.Icon</span>
+                        <span class="wallet-type">@wallet.TypeLabel</span>
+                    </div>
+                    <div class="wallet-card__name">@wallet.Name</div>
+                    <strong>@wallet.Balance.ToString("N0") ₫</strong>
+                    <div class="wallet-card__footer">
+                        <span>•••• @wallet.Id.ToString("D4")</span>
+                        <a asp-page="/Transactions/Create" asp-route-walletId="@wallet.Id">Giao dịch <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </article>
+            }
+            <a asp-page="/Wallets/Create" class="wallet-card wallet-card--new">
+                <i class="bi bi-plus-lg"></i>
+                <strong>Thêm ví mới</strong>
+                <span>Mở rộng không gian tài chính</span>
+            </a>
+        </div>
+    }
+</section>
+
+<section class="dashboard-panel transactions-panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow eyebrow--dark">Vừa diễn ra</span>
+            <h2>Giao dịch gần đây</h2>
+        </div>
+        <a asp-page="/Transactions/Index" class="text-link">Xem tất cả <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    @if (Model.RecentTransactions.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-state__icon"><i class="bi bi-receipt-cutoff"></i></div>
+            <h3>Chưa có giao dịch nào</h3>
+            <p>Thêm khoản thu hoặc chi đầu tiên, các con số phía trên sẽ tự chuyển động.</p>
+            <a asp-page="/Transactions/Create" class="btn btn-dark">Thêm giao dịch đầu tiên</a>
+        </div>
+    }
+    else
+    {
+        <div class="transaction-list">
+            @foreach (var transaction in Model.RecentTransactions)
+            {
+                var isIncome = transaction.Category?.Type == PaymentService.Models.CategoryType.Income;
+                <a asp-page="/Transactions/Edit" asp-route-id="@transaction.Id" class="transaction-row">
+                    <span class="transaction-category" style="--category-color:@(transaction.Category?.Color ?? "#868e96")">
+                        @transaction.Category?.Icon
+                    </span>
+                    <span class="transaction-main">
+                        <strong>@transaction.Description</strong>
+                        <small>@transaction.TransactionDate.ToString("dd/MM/yyyy") · @transaction.Wallet?.Name</small>
+                    </span>
+                    <span class="transaction-tag">@transaction.Category?.Name</span>
+                    <span class="transaction-amount @(isIncome ? "is-income" : "is-expense")">
+                        @(isIncome ? "+" : "-")@transaction.Amount.ToString("N0") ₫
+                    </span>
+                    <i class="bi bi-chevron-right transaction-arrow"></i>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script>
+        const dailyCanvas = document.getElementById('chartDaily');
+        const dailyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7Days.Select(d => d.Date.ToString("dd/MM"))));
+        const dailyData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7Days.Select(d => d.Total)));
+
+        new Chart(dailyCanvas, {
+            type: 'line',
+            data: {
+                labels: dailyLabels,
+                datasets: [{
+                    data: dailyData,
+                    borderColor: '#17172c',
+                    backgroundColor: 'rgba(166, 255, 77, .18)',
+                    fill: true,
+                    tension: .42,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#a6ff4d',
+                    pointBorderColor: '#17172c',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${Number(ctx.raw).toLocaleString('vi-VN')} ₫` } } },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false } },
+                    y: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(23,23,44,.07)' }, ticks: { callback: value => `${value / 1000}k` } }
+                }
+            }
+        });
+
+        @if (Model.ExpenseByCategory.Count > 0)
+        {
+            <text>
+            new Chart(document.getElementById('chartCategory'), {
+                type: 'doughnut',
+                data: {
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ExpenseByCategory.Select(c => c.Name))),
+                    datasets: [{
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ExpenseByCategory.Select(c => c.Total))),
+                        backgroundColor: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ExpenseByCategory.Select(c => c.Color))),
+                        borderWidth: 0,
+                        hoverOffset: 7
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } } }
+                }
+            });
+            </text>
+        }
+    </script>
+}

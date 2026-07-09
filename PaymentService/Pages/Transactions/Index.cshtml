@@ -1,0 +1,44 @@
+@page
+@model PaymentService.Pages.Transactions.IndexModel
+@using PaymentService.Models
+@{
+    ViewData["Title"] = "Giao dịch";
+}
+
+<section class="records-hero">
+    <div><span class="eyebrow"><i class="bi bi-journal-text"></i> Tìm lại bất cứ khoản nào</span><h1>Sổ giao dịch</h1><p>Tìm kiếm thông minh theo nội dung, ví, danh mục, loại và thời gian.</p></div>
+    <div class="d-flex gap-2"><a asp-page="/Reports/Index" class="btn btn-ghost-light"><i class="bi bi-graph-up"></i> Báo cáo</a><a asp-page="Create" class="btn btn-accent"><i class="bi bi-plus-lg"></i> Thêm giao dịch</a></div>
+</section>
+
+<section class="dashboard-panel transaction-browser">
+    <form method="get" class="smart-filter">
+        <div class="smart-search"><i class="bi bi-search"></i><input name="q" value="@Model.Q" placeholder="Tìm “cà phê”, “tiền nhà”, ghi chú..." /></div>
+        <select name="type" class="form-select"><option value="">Tất cả loại</option><option value="0" selected="@(Model.Type == CategoryType.Expense)">Khoản chi</option><option value="1" selected="@(Model.Type == CategoryType.Income)">Khoản thu</option></select>
+        <select name="walletId" class="form-select"><option value="">Tất cả ví</option>@foreach (var wallet in Model.AllWallets) { <option value="@wallet.Id" selected="@(Model.WalletId == wallet.Id)">@wallet.Icon @wallet.Name</option> }</select>
+        <select name="categoryId" class="form-select"><option value="">Tất cả danh mục</option>@foreach (var category in Model.AllCategories) { <option value="@category.Id" selected="@(Model.CategoryId == category.Id)">@category.Icon @category.Name</option> }</select>
+        <input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" />
+        <input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
+        <button class="btn btn-dark"><i class="bi bi-funnel"></i> Lọc</button>
+    </form>
+    <div class="browser-toolbar"><span><strong>@Model.Items.Count</strong> giao dịch được tìm thấy</span><div><a asp-page="/Reports/Index" asp-page-handler="Excel" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</a><a asp-page="/Reports/Index" asp-page-handler="Pdf" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")"><i class="bi bi-file-earmark-pdf"></i> PDF</a></div></div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><div class="empty-state__icon"><i class="bi bi-search"></i></div><h3>Không tìm thấy giao dịch</h3><p>Thử đổi từ khóa hoặc khoảng thời gian.</p></div>
+    }
+    else
+    {
+        <div class="transaction-list">
+            @foreach (var item in Model.Items)
+            {
+                var income = item.Category?.Type == CategoryType.Income;
+                <a asp-page="Edit" asp-route-id="@item.Id" class="transaction-row">
+                    <span class="transaction-category" style="--category-color:@(item.Category?.Color ?? "#868e96")">@item.Category?.Icon</span>
+                    <span class="transaction-main"><strong>@item.Description</strong><small>@item.TransactionDate.ToString("dd/MM/yyyy") · @item.Wallet?.Name @(!string.IsNullOrWhiteSpace(item.Note) ? $"· {item.Note}" : "")</small></span>
+                    <span class="transaction-tag">@item.Category?.Name</span>
+                    <span class="transaction-amount @(income ? "is-income" : "is-expense")">@(income ? "+" : "-")@item.Amount.ToString("N0") ₫</span>
+                    <i class="bi bi-chevron-right transaction-arrow"></i>
+                </a>
+            }
+        </div>
+    }
+</section>

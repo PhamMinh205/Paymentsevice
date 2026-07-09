@@ -1,0 +1,26 @@
+@page
+@model PaymentService.Pages.Notifications.IndexModel
+@{
+    ViewData["Title"] = "Thông báo";
+}
+
+<section class="dashboard-panel">
+    <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Luôn biết điều vừa xảy ra</span><h1 class="h2 mt-1">Thông báo phòng</h1></div></div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><div class="empty-state__icon"><i class="bi bi-bell"></i></div><h3>Chưa có thông báo</h3><p>Khi thành viên tạo, sửa, xóa ghi chép hoặc nạp quỹ, thông tin sẽ xuất hiện ở đây.</p></div>
+    }
+    else
+    {
+        <div class="notification-list">
+            @foreach (var item in Model.Items)
+            {
+                <a href="@item.Link" class="notification-item">
+                    <span class="notification-icon"><i class="bi bi-people"></i></span>
+                    <span><strong>@item.Room?.Name</strong><span>@item.Message</span><small>@item.CreatedAt.ToLocalTime().ToString("HH:mm, dd/MM/yyyy")</small></span>
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            }
+        </div>
+    }
+</section>

@@ -1,0 +1,46 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Tài chính thông minh";
+}
+
+<section class="landing-hero">
+    <div class="landing-hero__copy">
+        <span class="landing-pill"><i class="bi bi-stars"></i> Một nơi cho mọi câu chuyện tiền bạc</span>
+        <h1>Đừng chỉ ghi tiền.<br /><span>Hãy hiểu nó.</span></h1>
+        <p>Thu chi cá nhân, quỹ nhóm, vay nợ, hạn mức và báo cáo — rõ ràng trong một trải nghiệm duy nhất.</p>
+        <div class="hero-actions"><a asp-page="/Account/Register" class="btn btn-accent btn-lg">Bắt đầu miễn phí <i class="bi bi-arrow-up-right"></i></a><a asp-page="/Account/Login" class="btn btn-ghost-light btn-lg">Tôi đã có tài khoản</a></div>
+    </div>
+    <div class="product-stage">
+        <div class="product-phone product-phone--back">
+            <div class="phone-bar"><span>Monyx</span><i class="bi bi-bell"></i></div>
+            <small>Tổng tài sản</small><strong>18.450.000 ₫</strong>
+            <div class="mini-chart"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="phone-list"><span>🍜 Ăn uống <b>2,4tr</b></span><span>🏠 Tiền nhà <b>4,2tr</b></span><span>🛍️ Mua sắm <b>1,1tr</b></span></div>
+        </div>
+        <div class="product-phone">
+            <div class="phone-bar"><i class="bi bi-chevron-left"></i><span>Thêm giao dịch</span><i class="bi bi-stars"></i></div>
+            <div class="phone-amount"><small>Số tiền</small><strong>350.000 ₫</strong></div>
+            <div class="phone-field"><span>🧾</span><div><small>Nội dung</small><strong>Đi siêu thị cuối tuần</strong></div></div>
+            <div class="phone-field"><span>👛</span><div><small>Ví</small><strong>Techcombank</strong></div></div>
+            <div class="phone-field"><span>🎙️</span><div><small>Nhập bằng giọng nói</small><strong>Chạm để nói</strong></div></div>
+            <button>Ghi lại ngay</button>
+        </div>
+    </div>
+</section>
+
+<section class="feature-showcase">
+    <div class="feature-column">
+        <article><span><i class="bi bi-journal-text"></i></span><div><h2>Ghi chép thu chi thông minh</h2><p>Tìm kiếm mọi khoản theo nội dung, ngày, danh mục và ví.</p></div></article>
+        <article><span><i class="bi bi-bar-chart-line"></i></span><div><h2>Báo cáo trực quan, sinh động</h2><p>Nhìn dòng tiền và cơ cấu chi tiêu bằng biểu đồ rõ ràng.</p></div></article>
+        <article class="feature-highlight"><span><i class="bi bi-cash-coin"></i></span><div><h2>Theo dõi vay nợ</h2><p>Ghi từng lần thanh toán và biết chính xác số tiền còn lại.</p></div></article>
+        <article><span><i class="bi bi-mic"></i></span><div><h2>Ghi chép bằng giọng nói</h2><p>Nói tự nhiên, Monyx đưa nội dung vào biểu mẫu cho bạn.</p></div></article>
+    </div>
+    <div class="feature-center"><span>M</span><strong>Mọi thứ được kết nối</strong><small>Dữ liệu của bạn luôn nhất quán trên một hệ thống</small></div>
+    <div class="feature-column">
+        <article><span><i class="bi bi-share"></i></span><div><h2>Chia sẻ không giới hạn</h2><p>Cùng gia đình, người yêu, đồng nghiệp hay nhóm ở ghép.</p></div></article>
+        <article><span><i class="bi bi-box-arrow-up-right"></i></span><div><h2>Xuất dữ liệu Excel, PDF</h2><p>Mang dữ liệu đi phân tích, lưu trữ hoặc chia sẻ dễ dàng.</p></div></article>
+        <article><span><i class="bi bi-cloud-check"></i></span><div><h2>Đồng bộ dữ liệu</h2><p>Mọi thay đổi được lưu tập trung, không sợ mất sổ ghi chép.</p></div></article>
+        <article><span><i class="bi bi-sliders"></i></span><div><h2>Lập hạn mức chi tiêu</h2><p>Nhận biết khi sắp chạm hoặc vượt ngân sách đã đặt.</p></div></article>
+    </div>
+</section>

@@ -1,0 +1,104 @@
+@page
+@model PaymentService.Pages.Wallets.CreateModel
+@{
+    ViewData["Title"] = "Tạo ví mới";
+}
+
+<div class="modern-form-shell">
+    <section class="form-card">
+        <div class="form-card__heading">
+            <span class="eyebrow eyebrow--dark"><i class="bi bi-wallet2"></i> Không gian tiền mới</span>
+            <h1>Tạo ví của bạn</h1>
+            <p>Mỗi chiếc ví là một góc riêng cho tiền mặt, ngân hàng hay khoản tiết kiệm.</p>
+        </div>
+
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+            <div class="mb-4">
+                <label asp-for="Input.Name" class="form-label">Tên ví</label>
+                <input asp-for="Input.Name" class="form-control" placeholder="Ví hằng ngày, Techcombank, MoMo..." autofocus />
+                <span asp-validation-for="Input.Name" class="text-danger small"></span>
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Loại ví</label>
+                <div class="type-picker">
+                    <label class="type-option"><input asp-for="Input.Type" type="radio" value="Cash" checked /><span><i class="bi bi-cash-stack"></i>Tiền mặt</span></label>
+                    <label class="type-option"><input asp-for="Input.Type" type="radio" value="Bank" /><span><i class="bi bi-bank"></i>Ngân hàng</span></label>
+                    <label class="type-option"><input asp-for="Input.Type" type="radio" value="EWallet" /><span><i class="bi bi-phone"></i>Ví điện tử</span></label>
+                    <label class="type-option"><input asp-for="Input.Type" type="radio" value="Savings" /><span><i class="bi bi-piggy-bank"></i>Tiết kiệm</span></label>
+                    <label class="type-option"><input asp-for="Input.Type" type="radio" value="CreditCard" /><span><i class="bi bi-credit-card"></i>Thẻ tín dụng</span></label>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label asp-for="Input.InitialBalance" class="form-label">Số dư ban đầu</label>
+                    <div class="amount-input">
+                        <input asp-for="Input.InitialBalance" type="number" min="0" step="1000" class="form-control" placeholder="0" />
+                        <span>₫</span>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Input.Currency" class="form-label">Tiền tệ</label>
+                    <select asp-for="Input.Currency" class="form-select">
+                        <option value="VND">VND · Việt Nam</option>
+                        <option value="USD">USD · Đô la Mỹ</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-5">
+                    <label asp-for="Input.Icon" class="form-label">Biểu tượng</label>
+                    <select asp-for="Input.Icon" class="form-select" id="walletIcon">
+                        <option value="👛">👛 Ví</option>
+                        <option value="💳">💳 Thẻ</option>
+                        <option value="🏦">🏦 Ngân hàng</option>
+                        <option value="📱">📱 Điện tử</option>
+                        <option value="🐷">🐷 Tiết kiệm</option>
+                        <option value="💵">💵 Tiền mặt</option>
+                    </select>
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="Input.Color" class="form-label">Màu nhận diện</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <input asp-for="Input.Color" type="color" class="form-control form-control-color" id="walletColor" />
+                        <span class="small text-muted">Chọn màu bạn dễ nhận ra nhất.</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-dark"><i class="bi bi-check-lg"></i> Tạo ví</button>
+                <a asp-page="/Dashboard" class="btn btn-outline-secondary">Để sau</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="form-aside">
+        <span class="eyebrow"><i class="bi bi-eye"></i> Xem trước</span>
+        <h2>Chiếc ví mang màu của bạn.</h2>
+        <p>Số dư sẽ tự thay đổi khi bạn thêm giao dịch thu hoặc chi vào ví này.</p>
+        <div class="preview-wallet" id="walletPreview">
+            <div class="preview-wallet__top"><span id="previewIcon">👛</span><i class="bi bi-wifi"></i></div>
+            <small id="previewName">Tên ví của bạn</small>
+            <strong id="previewBalance">0 ₫</strong>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const nameInput = document.getElementById('Input_Name');
+        const balanceInput = document.getElementById('Input_InitialBalance');
+        const iconInput = document.getElementById('walletIcon');
+        const colorInput = document.getElementById('walletColor');
+        const preview = document.getElementById('walletPreview');
+        const updatePreview = () => {
+            document.getElementById('previewName').textContent = nameInput.value || 'Tên ví của bạn';
+            document.getElementById('previewIcon').textContent = iconInput.value;
+            document.getElementById('previewBalance').textContent = `${Number(balanceInput.value || 0).toLocaleString('vi-VN')} ₫`;
+            preview.style.setProperty('--preview-color', colorInput.value);
+        };
+        [nameInput, balanceInput, iconInput, colorInput].forEach(input => input.addEventListener('input', updatePreview));
+        updatePreview();
+    </script>
+}

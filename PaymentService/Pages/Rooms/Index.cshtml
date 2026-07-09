@@ -1,0 +1,67 @@
+@page
+@model PaymentService.Pages.Rooms.IndexModel
+@{
+    ViewData["Title"] = "Phòng chi tiêu";
+}
+
+<section class="rooms-hero">
+    <div>
+        <span class="eyebrow"><i class="bi bi-people"></i> Cùng nhau, rõ ràng hơn</span>
+        <h1>Phòng chi tiêu</h1>
+        <p>Ở ghép, đi chơi, làm dự án hay đơn giản là hai người cùng chăm một mái nhà.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-ghost-light" data-bs-toggle="modal" data-bs-target="#joinRoomModal"><i class="bi bi-key"></i> Nhập mã phòng</button>
+        <a asp-page="Create" class="btn btn-accent"><i class="bi bi-plus-lg"></i> Tạo phòng mới</a>
+    </div>
+</section>
+
+@if (Model.Rooms.Count == 0)
+{
+    <section class="room-empty">
+        <div class="room-empty__art"><span>🏠</span><span>✨</span><span>👥</span></div>
+        <h2>Một căn phòng đang chờ câu chuyện của bạn</h2>
+        <p>Tạo phòng để góp quỹ, ghi lại chi tiêu và không còn màn “cuối tháng ngồi cộng sổ”.</p>
+        <a asp-page="Create" class="btn btn-dark">Tạo phòng đầu tiên</a>
+    </section>
+}
+
+<div class="modal fade" id="joinRoomModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content room-modal">
+        <div class="modal-header"><div><span class="eyebrow eyebrow--dark">Tham gia cùng mọi người</span><h2>Nhập mã phòng</h2></div><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="post" asp-page-handler="Join">
+            <div class="modal-body"><label asp-for="JoinCode" class="form-label">Mã gồm 8 ký tự</label><input asp-for="JoinCode" class="form-control text-uppercase" maxlength="12" placeholder="AB12CD34" /></div>
+            <div class="modal-footer"><button type="button" class="btn btn-link-dark" data-bs-dismiss="modal">Hủy</button><button class="btn btn-dark">Tham gia phòng</button></div>
+        </form>
+    </div></div>
+</div>
+else
+{
+    <div class="room-grid">
+        @foreach (var room in Model.Rooms)
+        {
+            <a asp-page="Details" asp-route-id="@room.Id" class="room-card" style="--room-color:@room.Color">
+                <div class="room-card__top">
+                    <span class="room-card__icon">@room.Icon</span>
+                    <span>@room.MemberCount thành viên</span>
+                </div>
+                <h2>@room.Name</h2>
+                <p>@(room.Description ?? "Không gian chi tiêu chung của mọi người.")</p>
+                <div class="room-card__fund">
+                    <span>Quỹ hiện tại</span>
+                    <strong>@room.FundBalance.ToString("N0") ₫</strong>
+                </div>
+                <div class="room-card__activity">
+                    <i class="bi bi-activity"></i>
+                    <span>@(room.LatestActivity ?? "Phòng vừa được tạo")</span>
+                    <i class="bi bi-arrow-up-right"></i>
+                </div>
+            </a>
+        }
+        <a asp-page="Create" class="room-card room-card--create">
+            <span><i class="bi bi-plus-lg"></i></span>
+            <h2>Tạo thêm phòng</h2>
+            <p>Mỗi nhóm một không gian riêng.</p>
+        </a>
+    </div>
+}

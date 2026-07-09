@@ -1,0 +1,78 @@
+@page
+@model PaymentService.Pages.ChatModel
+@{
+    ViewData["Title"] = "AI Chatbot";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="mb-0"><i class="bi bi-chat-dots text-primary"></i> Chatbot tài chính</h2>
+            <form method="post" asp-page-handler="Clear" class="d-inline">
+                <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-trash"></i> Xoá lịch sử</button>
+            </form>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div id="chatBox" class="card-body" style="height: 60vh; overflow-y: auto; background:#f8f9fa;">
+                @if (Model.History.Count == 0)
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-chat-square-text fs-1"></i>
+                        <p class="mt-3">Hỏi tôi bất cứ điều gì về chi tiêu của bạn!</p>
+                        <div class="d-flex flex-wrap gap-2 justify-content-center mt-3">
+                            <button type="button" class="btn btn-sm btn-outline-primary suggested-q">Tháng này tôi tiêu nhiều nhất vào đâu?</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary suggested-q">Tôi nên tiết kiệm thế nào?</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary suggested-q">Có khoản chi nào bất thường không?</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var m in Model.History)
+                    {
+                        if (m.Role == "user")
+                        {
+                            <div class="d-flex justify-content-end mb-3">
+                                <div class="bg-primary text-white rounded-3 p-3" style="max-width:75%;">
+                                    @m.Content
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="d-flex justify-content-start mb-3">
+                                <div class="bg-white border rounded-3 p-3" style="max-width:85%;">
+                                    <div class="small text-muted mb-1"><i class="bi bi-stars"></i> Gemini</div>
+                                    <div class="ai-content">@Html.Raw(Model.RenderMarkdown(m.Content))</div>
+                                </div>
+                            </div>
+                        }
+                    }
+                }
+            </div>
+            <div class="card-footer bg-white">
+                <form method="post" id="chatForm" class="d-flex gap-2">
+                    <input type="text" name="message" id="messageInput" class="form-control" placeholder="Nhập câu hỏi..." autocomplete="off" required maxlength="2000" />
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto scroll to bottom
+        const box = document.getElementById('chatBox');
+        box.scrollTop = box.scrollHeight;
+
+        // Click suggested
+        document.querySelectorAll('.suggested-q').forEach(b => {
+            b.addEventListener('click', () => {
+                document.getElementById('messageInput').value = b.textContent;
+                document.getElementById('chatForm').submit();
+            });
+        });
+    </script>
+}

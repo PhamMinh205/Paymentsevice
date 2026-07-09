@@ -1,0 +1,81 @@
+@page
+@model PaymentService.Pages.Wallets.IndexModel
+@{
+    ViewData["Title"] = "Ví / Tài khoản";
+    var strongestWallet = Model.Wallets.OrderByDescending(item => item.Balance).FirstOrDefault();
+    var totalIncome = Model.Wallets.Sum(item => item.Income);
+    var totalExpense = Model.Wallets.Sum(item => item.Expense);
+}
+
+<section class="wallets-hero">
+    <div>
+        <span class="eyebrow"><i class="bi bi-wallet2"></i> Không gian tài sản</span>
+        <h1>Ví & tài khoản</h1>
+        <p>Nhìn toàn bộ số dư, dòng tiền vào ra và từng tài khoản trong một bức tranh gọn gàng hơn.</p>
+        <div class="hero-actions">
+            <a asp-page="Create" class="btn btn-accent"><i class="bi bi-plus-lg"></i> Thêm ví</a>
+            <a asp-page="/Transactions/Create" class="btn btn-ghost-light"><i class="bi bi-receipt"></i> Ghi giao dịch</a>
+        </div>
+    </div>
+    <div class="wallets-hero__total">
+        <span>Tổng số dư</span>
+        <strong>@Model.TotalBalance.ToString("N0") ₫</strong>
+        <small>@Model.Wallets.Count ví đang hoạt động</small>
+    </div>
+</section>
+
+<section class="wallet-metrics">
+    <article>
+        <span class="wallet-metric-icon wallet-metric-icon--income"><i class="bi bi-arrow-down-left"></i></span>
+        <div><small>Tổng tiền vào</small><strong>@totalIncome.ToString("N0") ₫</strong></div>
+    </article>
+    <article>
+        <span class="wallet-metric-icon wallet-metric-icon--expense"><i class="bi bi-arrow-up-right"></i></span>
+        <div><small>Tổng tiền ra</small><strong>@totalExpense.ToString("N0") ₫</strong></div>
+    </article>
+    <article>
+        <span class="wallet-metric-icon wallet-metric-icon--top"><i class="bi bi-gem"></i></span>
+        <div><small>Ví nổi bật</small><strong>@(strongestWallet?.Wallet.Name ?? "Chưa có ví")</strong></div>
+    </article>
+</section>
+
+@if (Model.Wallets.Count == 0)
+{
+    <section class="wallet-empty">
+        <span><i class="bi bi-wallet2"></i></span>
+        <h2>Chưa có ví nào</h2>
+        <p>Tạo ví tiền mặt, tài khoản ngân hàng hoặc ví điện tử để Monyx bắt đầu tính số dư thật cho bạn.</p>
+        <a asp-page="Create" class="btn btn-dark">Tạo ví đầu tiên</a>
+    </section>
+}
+else
+{
+    <section class="wallet-board">
+        @foreach (var item in Model.Wallets)
+        {
+            <article class="wallet-detail-card" style="--wallet-color:@item.Wallet.Color">
+                <div class="wallet-detail-card__top">
+                    <span class="wallet-icon">@item.Wallet.Icon</span>
+                    <a asp-page="Edit" asp-route-id="@item.Wallet.Id" class="icon-action" title="Sửa ví"><i class="bi bi-pencil"></i></a>
+                </div>
+                <div class="wallet-detail-card__identity">
+                    <small>@item.TypeLabel</small>
+                    <h2>@item.Wallet.Name</h2>
+                </div>
+                <div class="wallet-detail-card__balance">
+                    <span>Số dư hiện tại</span>
+                    <strong>@item.Balance.ToString("N0") ₫</strong>
+                </div>
+                <div class="wallet-detail-card__flow">
+                    <span><small>Thu</small><strong>+@item.Income.ToString("N0")</strong></span>
+                    <span><small>Chi</small><strong>-@item.Expense.ToString("N0")</strong></span>
+                </div>
+            </article>
+        }
+        <a asp-page="Create" class="wallet-detail-card wallet-detail-card--new">
+            <span><i class="bi bi-plus-lg"></i></span>
+            <h2>Thêm ví mới</h2>
+            <p>Mở thêm một nơi theo dõi tiền mặt, ngân hàng, tiết kiệm hoặc ví điện tử.</p>
+        </a>
+    </section>
+}

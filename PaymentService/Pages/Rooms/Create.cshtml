@@ -1,0 +1,54 @@
+@page
+@model PaymentService.Pages.Rooms.CreateModel
+@{
+    ViewData["Title"] = "Tạo phòng";
+}
+
+<div class="modern-form-shell">
+    <section class="form-card">
+        <div class="form-card__heading">
+            <span class="eyebrow eyebrow--dark"><i class="bi bi-door-open"></i> Mở một không gian mới</span>
+            <h1>Tạo phòng chi tiêu</h1>
+            <p>Cho nhà trọ, nhóm làm việc, chuyến đi hoặc hai người cùng vun vén.</p>
+        </div>
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+            <div class="mb-4">
+                <label asp-for="Input.Name" class="form-label">Tên phòng</label>
+                <input asp-for="Input.Name" class="form-control" placeholder="Nhà 302, Team Marketing, Chuyến đi Đà Lạt..." autofocus />
+                <span asp-validation-for="Input.Name" class="text-danger small"></span>
+            </div>
+            <div class="mb-4">
+                <label asp-for="Input.Description" class="form-label">Phòng này dùng để làm gì?</label>
+                <textarea asp-for="Input.Description" class="form-control" rows="3" placeholder="Góp quỹ ăn uống và sinh hoạt chung..."></textarea>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label asp-for="Input.Icon" class="form-label">Biểu tượng</label>
+                    <select asp-for="Input.Icon" class="form-select">
+                        <option>🏠</option><option>👫</option><option>💼</option><option>✈️</option>
+                        <option>🎉</option><option>🍜</option><option>⚽</option><option>💸</option>
+                    </select>
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="Input.Color" class="form-label">Màu phòng</label>
+                    <input asp-for="Input.Color" type="color" class="form-control form-control-color" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-dark"><i class="bi bi-check-lg"></i> Tạo phòng</button>
+                <a asp-page="Index" class="btn btn-link-dark">Hủy</a>
+            </div>
+        </form>
+    </section>
+    <aside class="form-aside">
+        <span class="eyebrow"><i class="bi bi-lightbulb"></i> Một phòng, nhiều cách dùng</span>
+        <h2>Không chỉ là chia hóa đơn.</h2>
+        <p>Phòng lưu cả tiền quỹ, người trả hộ, người đã sử dụng và lịch sử thay đổi. Mọi con số đều có đường đi để kiểm tra lại.</p>
+        <div class="room-use-cases">
+            <span>🏠 Ở ghép</span><span>👫 Cặp đôi</span><span>💼 Nhóm việc</span><span>✈️ Du lịch</span>
+        </div>
+    </aside>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

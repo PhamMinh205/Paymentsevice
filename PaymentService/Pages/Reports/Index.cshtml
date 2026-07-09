@@ -1,0 +1,88 @@
+@page
+@model PaymentService.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "Báo cáo";
+}
+
+<section class="report-hero">
+    <div>
+        <span class="eyebrow"><i class="bi bi-graph-up-arrow"></i> Nhìn tiền bằng dữ liệu</span>
+        <h1>Báo cáo tài chính</h1>
+        <p>Một bức tranh rõ ràng, sinh động và có thể mang đi bất cứ đâu.</p>
+    </div>
+    <div class="export-actions">
+        <a asp-page-handler="Excel" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" class="btn btn-ghost-light"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</a>
+        <a asp-page-handler="Pdf" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" class="btn btn-accent"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+    </div>
+</section>
+
+<form method="get" class="report-filter">
+    <div><label class="form-label">Từ ngày</label><input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div><label class="form-label">Đến ngày</label><input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <button class="btn btn-dark"><i class="bi bi-arrow-repeat"></i> Cập nhật</button>
+</form>
+
+<section class="report-metrics">
+    <article><span>Thu nhập</span><strong class="positive">+@Model.Income.ToString("N0") ₫</strong><small>Trong kỳ đã chọn</small></article>
+    <article><span>Chi tiêu</span><strong class="negative">-@Model.Expense.ToString("N0") ₫</strong><small>@Model.Count giao dịch</small></article>
+    <article><span>Dòng tiền ròng</span><strong>@(Model.Income - Model.Expense >= 0 ? "+" : "")@((Model.Income - Model.Expense).ToString("N0")) ₫</strong><small>@(Model.Income >= Model.Expense ? "Đang giữ được tiền" : "Chi đang vượt thu")</small></article>
+</section>
+
+<div class="report-grid">
+    <section class="dashboard-panel report-chart-wide">
+        <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Dòng tiền theo ngày</span><h2>Thu và chi chuyển động ra sao?</h2></div></div>
+        <div class="report-chart"><canvas id="cashflowChart"></canvas></div>
+    </section>
+    <section class="dashboard-panel">
+        <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Cơ cấu chi</span><h2>Tiền đi vào đâu?</h2></div></div>
+        @if (Model.Categories.Count == 0)
+        {
+            <div class="empty-state empty-state--compact"><i class="bi bi-pie-chart"></i><p>Chưa có chi tiêu trong khoảng này.</p></div>
+        }
+        else
+        {
+            <div class="report-donut"><canvas id="categoryChart"></canvas></div>
+        }
+    </section>
+</div>
+
+<section class="dashboard-panel mt-3">
+    <div class="panel-heading"><div><span class="eyebrow eyebrow--dark">Khoản lớn nhất</span><h2>Top chi tiêu cần chú ý</h2></div></div>
+    <div class="room-record-list">
+        @foreach (var item in Model.TopExpenses)
+        {
+            <article class="room-record report-record">
+                <span class="record-category">@item.Category?.Icon</span>
+                <div class="record-main"><strong>@item.Description</strong><small>@item.TransactionDate.ToString("dd/MM/yyyy") · @item.Category?.Name</small></div>
+                <div class="record-source"><span>@item.Wallet?.Name</span><small>Ví thanh toán</small></div>
+                <strong class="record-amount negative">-@item.Amount.ToString("N0") ₫</strong>
+            </article>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        new Chart(document.getElementById('cashflowChart'), {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(item => item.Date.ToString("dd/MM")))),
+                datasets: [
+                    { label: 'Thu', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(item => item.Income))), borderColor: '#19b982', backgroundColor: 'rgba(25,185,130,.1)', fill: true, tension: .4 },
+                    { label: 'Chi', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Daily.Select(item => item.Expense))), borderColor: '#ff6b62', backgroundColor: 'rgba(255,107,98,.08)', fill: true, tension: .4 }
+                ]
+            },
+            options: { maintainAspectRatio: false, plugins: { legend: { labels: { usePointStyle: true } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { callback: v => `${v/1000}k` } } } }
+        });
+        @if (Model.Categories.Count > 0)
+        {
+            <text>
+            new Chart(document.getElementById('categoryChart'), {
+                type: 'doughnut',
+                data: { labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Categories.Select(item => item.Name))), datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Categories.Select(item => item.Total))), backgroundColor: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Categories.Select(item => item.Color))), borderWidth: 0 }] },
+                options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } } }
+            });
+            </text>
+        }
+    </script>
+}
